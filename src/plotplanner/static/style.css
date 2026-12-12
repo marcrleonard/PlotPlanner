@@ -262,6 +262,20 @@ summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
   background: rgb(214 161 40 / 0.12);
 }
 .pen-change strong { display: block; }
+.plot-done {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.plot-done strong { display: block; }
+.plot-done button { flex: none; }
+.layer-list .plotted { margin-left: auto; color: var(--accent); font-size: 12px; }
 
 .messages { list-style: none; padding: 0; margin: 16px 0 0; font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace; }
 .messages li { padding: 2px 0; border-bottom: 1px dotted var(--line); }

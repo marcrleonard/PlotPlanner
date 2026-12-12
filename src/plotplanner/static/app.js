@@ -31,6 +31,8 @@ const state = {
   plotId: null, // plot whose document is on screen
   completed: 0, // completed path ids already applied to the drawing
   currentEl: null,
+  // What has been plotted of this drawing so far, across runs (e.g. one layer at a time).
+  session: { done: new Set(), elapsed: 0, plots: 0, recorded: null },
 };
 
 
@@ -729,12 +731,62 @@ function applyPrepared(result, optimized) {
   $("#layer-list").replaceChildren(...result.layers.map((layer) => {
     const label = Object.assign(document.createElement("label"), { className: "check" });
     const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: true, value: layer.id });
-    label.append(box, `${layer.id}${layer.name ? ` – ${layer.name}` : ""}`);
+    const plotted = Object.assign(document.createElement("span"), { className: "plotted", textContent: "✓ plotted", hidden: true });
+    label.append(box, `${layer.id}${layer.name ? ` – ${layer.name}` : ""}`, plotted);
     return label;
   }));
   $("#layer-pick").hidden = result.layers.length < 2;
+  resetSession();
   layerSummary();
 }
+
+// ---- what has been plotted of this drawing (a different drawing starts a new tally)
+
+function resetSession() {
+  state.session = { done: new Set(), elapsed: 0, plots: 0, recorded: state.session.recorded };
+  showSession();
+}
+
+// Layer ids of the whole drawing ("all" for a drawing with no layers).
+const allLayerIds = () => (state.layers.length ? state.layers.map((l) => l.id) : ["all"]);
+
+// A plot this page started has just finished every path: tally its layers and time.
+function recordFinished(s) {
+  const ss = state.session;
+  if (ss.recorded === s.plot_id || s.state !== "idle" || s.plot_id !== state.plotId) return;
+  if (!s.paths_total || s.paths_done < s.paths_total || s.error) return;
+  ss.recorded = s.plot_id;
+  const layers = s.layers ?? (s.layer != null ? [s.layer] : allLayerIds());
+  layers.forEach((id) => ss.done.add(id));
+  ss.elapsed += s.elapsed || 0;
+  ss.plots += 1;
+  showSession();
+}
+
+function showSession() {
+  const ss = state.session;
+  const all = allLayerIds();
+  const left = all.filter((id) => !ss.done.has(id));
+  for (const label of $$("#layer-list label")) {
+    label.querySelector(".plotted").hidden = !ss.done.has(Number(label.querySelector("input").value));
+  }
+  const box = $("#plot-done");
+  box.hidden = !ss.plots;
+  if (box.hidden) return;
+  const time = `${ss.plots} run${ss.plots > 1 ? "s" : ""}, ${fmtTime(ss.elapsed)} plotting`;
+  $("#plot-done-title").textContent = left.length ? "Plotted so far" : "All done!";
+  $("#plot-done-text").textContent = !left.length
+    ? (all[0] === "all" ? `The whole drawing is plotted (${time}).` : `Every layer is plotted (${time}).`)
+    : `Layer${ss.done.size > 1 ? "s" : ""} ${[...ss.done].join(", ")} (${time}). Still to plot: ${left.join(", ")}.`;
+}
+
+// Start over: forget what was plotted, clear the progress and timers, tick every layer.
+$("#plot-again").addEventListener("click", () => {
+  resetSession();
+  for (const box of layerBoxes()) box.checked = true;
+  state.plotId = null;
+  layersChanged();
+});
 
 const layerBoxes = () => $$("#layer-list input");
 
@@ -1047,6 +1099,7 @@ function markSkippedLayers(layers) {
 function layersChanged() {
   layerSummary();
   if (state.step === "plot" && (!state.status || state.status.state === "idle") && state.current) {
+    state.plotId = null; // the finished plot gives way to a preview of what plots next, from zero
     render(state.current, { tracking: true });
     markSkippedLayers(selectedLayers());
     showProgress(state.status);
@@ -1428,6 +1481,7 @@ function applyStatus(s) {
   state.status = s;
   if (s.settings) fillSettings(s.settings);
   showProgress(s);
+  recordFinished(s);
   const label = $("#plot-state");
   label.textContent = s.preview ? `${s.state} (preview)` : s.state;
   label.className = `state ${s.state}`;
@@ -1475,6 +1529,7 @@ function updateControls() {
   $$("#layer-pick input, #layer-pick button").forEach((el) => (el.disabled = busy));
   if (!count) $("#plot-button").disabled = true;
   $("#pen-changes").disabled = busy || count < 2;
+  $("#plot-again").disabled = busy;
   for (const b of $$("[data-manual]")) {
     b.disabled = !state.online || !(s === "idle" || (s === "paused" && b.dataset.manual !== "disable_xy"));
   }
