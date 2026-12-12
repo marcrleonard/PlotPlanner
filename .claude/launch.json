@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "plotplanner-preview",
+      "runtimeExecutable": ".venv/bin/plotplanner",
+      "runtimeArgs": ["serve", "--preview", "--port", "5077"],
+      "port": 5077
+    }
+  ]
+}
