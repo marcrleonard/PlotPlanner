@@ -44,6 +44,14 @@ you drive it from a laptop or phone.
     <td><b>Live settings.</b> Change pen heights, speeds and acceleration while it plots. They apply from the next move.</td>
     <td><b>Any browser.</b> A phone that joins mid-plot picks up the drawing and its progress from the server.</td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/12-layer-tracker.png" alt="Layers 2 and 3 plotting in one run after layer 1, with progress for the run and for the current layer"></td>
+    <td><img src="docs/screenshots/13-layers-done.png" alt="All done: every layer ticked off as plotted, with the run count and total plotting time"></td>
+  </tr>
+  <tr>
+    <td><b>Layer tracker.</b> Plot a drawing one layer, or a few, at a time. Each finished layer is marked <i>✓ plotted</i>, and the page keeps a running tally of what's down and what's still to plot. Progress and time left show for the whole run and for the layer being drawn.</td>
+    <td><b>All done.</b> Once every layer is down you get the number of runs and the total plotting time, pauses left out. <b>Start over</b> clears the tally and ticks every layer again.</td>
+  </tr>
 </table>
 
 ## Quickstart
